@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>FTTH Network Mapper</title>
+  <link rel="manifest" href="/Http/manifest.json">
+  <meta name="theme-color" content="#0284c7">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; -webkit-tap-highlight-color: transparent; }
+    :root {
+      --bg: #f1f5f9;
+      --glass: rgba(255, 255, 255, 0.82);
+      --glass-strong: rgba(255, 255, 255, 0.92);
+      --border: rgba(15, 23, 42, 0.11);
+      --accent: #0284c7;
+      --accent2: #059669;
+      --warn: #d97706;
+      --danger: #dc2626;
+      --text: #0f172a;
+      --muted: #475569;
+    }
+    body {
+      background: url('bg.png') center / cover no-repeat fixed var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    .glass {
+      background: var(--glass);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+    }
+    .btn {
+      background: rgba(15, 23, 42, 0.06);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 13px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.14s ease, background 0.14s ease;
+    }
+    .btn:active { transform: scale(0.96); }
+    .btn-sm { padding: 7px 10px; font-size: 12px; border-radius: 10px; }
+    .btn-p { background: linear-gradient(135deg, #0284c7, #0ea5e9); color: #fff; border: none; font-weight: 700; }
+    .btn-g { background: rgba(5, 150, 105, 0.12); color: #059669; border-color: rgba(5, 150, 105, 0.30); }
+    .btn-d { background: rgba(220, 38, 38, 0.10); color: #dc2626; border-color: rgba(220, 38, 38, 0.25); }
+    .btn-w { background: rgba(217, 119, 6, 0.12); color: #b45309; border-color: rgba(217, 119, 6, 0.28); }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(15, 23, 42, 0.15);
+      background: rgba(255, 255, 255, 0.94);
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+    label { display: block; font-size: 11px; font-weight: 700; color: var(--muted); margin: 11px 0 4px; letter-spacing: 0.2px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+
+    /* Auth */
+    #authScreen { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .auth-card { width: 100%; max-width: 390px; padding: 26px 22px; }
+    .auth-logo { width: 48px; height: 48px; border-radius: 14px; background: linear-gradient(135deg, rgba(2,132,199,0.18), rgba(16,185,129,0.18)); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 24px; margin-bottom: 14px; }
+    .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: rgba(15,23,42,0.06); padding: 5px; border-radius: 12px; margin: 14px 0 10px; border: 1px solid var(--border); }
+    .auth-err { color: var(--danger); font-size: 12px; margin-top: 8px; min-height: 16px; }
+
+    /* App Shell */
+    #appScreen { display: none; max-width: 720px; margin: 0 auto; padding: 14px 14px 48px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+    .topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .topbar h2 { font-size: 19px; font-weight: 800; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sub-sync { font-size: 11px; color: var(--accent2); font-weight: 700; display: flex; align-items: center; gap: 5px; margin-top: 2px; }
+    .dot-live { width: 7px; height: 7px; border-radius: 50%; background: var(--accent2); }
+    .crumbs { font-size: 11px; color: var(--muted); font-weight: 600; margin-bottom: 12px; padding: 7px 11px; border-radius: 10px; background: rgba(255,255,255,0.68); border: 1px solid var(--border); overflow-x: auto; white-space: nowrap; }
+    .crumbs span { color: var(--accent); cursor: pointer; }
+
+    .page { display: none; width: 100%; }
+    .page.active { display: block; animation: slideIn 0.24s cubic-bezier(0.22, 1, 0.36, 1); }
+    @keyframes slideIn { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: translateX(0); } }
+
+    .sec-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 14px 2px 9px; }
+    .sec-head h3 { font-size: 14px; font-weight: 800; color: var(--text); }
+    .card { padding: 14px; margin-bottom: 10px; border-left: 4px solid var(--wire, var(--accent)); }
+    .card-click { cursor: pointer; transition: transform 0.14s ease; }
+    .card-click:active { transform: scale(0.985); }
+
+    /* OLT Diagram */
+    .olt-box { padding: 14px; margin-bottom: 12px; border: 1px solid rgba(2,132,199,0.28); background: linear-gradient(135deg, rgba(2,132,199,0.12), rgba(16,185,129,0.08)); }
+    .olt-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .olt-title { font-size: 15px; font-weight: 800; color: var(--text); }
+    .fms-card { padding: 12px; margin-bottom: 10px; }
+    .fms-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px; }
+    .fms-name { font-size: 14px; font-weight: 800; color: #0369a1; }
+    .pon-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .pon-btn {
+      padding: 8px 4px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.88);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text);
+      text-align: center;
+      cursor: pointer;
+    }
+    .pon-btn.has-data { border-color: var(--accent2); background: rgba(5,150,105,0.10); color: #065f46; }
+    .pon-btn small { display: block; font-size: 9px; font-weight: 600; color: var(--muted); margin-top: 2px; }
+
+    /* Stats & Badges */
+    .stat-card { padding: 11px 6px; text-align: center; }
+    .stat-card .lbl { font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
+    .stat-card .val { font-size: 21px; font-weight: 800; margin-top: 3px; }
+    .badge { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 99px; background: rgba(15,23,42,0.06); color: var(--text); }
+    .badge-free { background: rgba(2,132,199,0.12); color: #0369a1; }
+    .badge-used { background: rgba(5,150,105,0.14); color: #047857; }
+    .badge-pwr { background: rgba(2,132,199,0.12); color: var(--accent); }
+    .wire-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 1px solid rgba(15,23,42,0.22); vertical-align: middle; flex-shrink: 0; }
+    .wire-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .wire-chip { display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 8px; background: rgba(255,255,255,0.85); border: 1px solid var(--border); font-size: 11px; font-weight: 600; }
+
+    .empty { padding: 20px 14px; text-align: center; font-size: 13px; color: var(--muted); }
+    .row-acts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+    .row-acts .btn { flex: 1; }
+
+    /* Modal */
+    .modal-bg { position: fixed; inset: 0; background: rgba(15,23,42,0.45); backdrop-filter: blur(4px); display: none; align-items: flex-end; justify-content: center; z-index: 90; padding: 12px; }
+    .modal-bg.open { display: flex; }
+    .modal { width: 100%; max-width: 540px; max-height: 88vh; overflow-y: auto; padding: 18px 16px; border-radius: 20px; background: var(--glass-strong); border: 1px solid var(--border); }
+    .modal h3 { font-size: 17px; color: var(--accent); margin-bottom: 4px; }
+
+    #toast { position: fixed; top: 16px; left: 50%; transform: translateX(-50%) translateY(-80px); background: #0f172a; color: #fff; padding: 10px 18px; border-radius: 99px; font-size: 13px; font-weight: 600; z-index: 120; transition: transform 0.25s ease; }
+    #toast.show { transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+  <div id="toast"></div>
+
+  <!-- PAGE 1: AUTH -->
+  <div id="authScreen">
+    <div class="glass auth-card">
+      <div class="auth-logo">🌐</div>
+      <h1 id="authHeading" style="font-size:22px; margin-bottom:4px;">FTTH Network Mapper</h1>
+      <p id="authSub" style="font-size:13px; color:var(--muted);">Sign in to manage your OLT, FMS, PONs, JCs, couplers &amp; customers.</p>
+      <div class="auth-tabs">
+        <button type="button" class="btn" id="tabLogin" onclick="setAuthMode('login')">Login</button>
+        <button type="button" class="btn" id="tabSignup" onclick="setAuthMode('signup')">Register</button>
+      </div>
+      <form onsubmit="submitAuth(event)">
+        <label>Email Address</label>
+        <input type="email" id="email" required placeholder="name@email.com" />
+        <label>Password</label>
+        <input type="password" id="pass" required placeholder="Enter password" />
+        <div class="auth-err" id="authErr"></div>
+        <button type="submit" class="btn btn-p" id="authSubmitBtn" style="width:100%; margin-top:12px;">Login</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MAIN APP -->
+  <div id="appScreen">
+    <div class="topbar">
+      <div class="topbar-left">
+        <button type="button" class="btn btn-sm" id="backBtn" onclick="goBack()" style="display:none;">← Back</button>
+        <div style="min-width:0;">
+          <h2 id="pageTitle">OLT &amp; FMS Diagram</h2>
+          <div class="sub-sync"><span class="dot-live"></span><span id="userEmailLbl">Sync Active</span></div>
+        </div>
+      </div>
+      <button type="button" class="btn btn-d btn-sm" onclick="logout()">Logout</button>
+    </div>
+    <div class="crumbs" id="crumbs"></div>
+
+    <!-- PAGE 2: OLT & FMS DIAGRAM -->
+    <div class="page active" id="page-olt">
+      <div class="glass olt-box">
+        <div class="olt-head">
+          <div>
+            <div class="olt-title" id="oltTitle">Main OLT Rack</div>
+            <div style="font-size:11px; color:var(--muted);" id="oltSummary">12 FMS units • 24 PON ports each</div>
+          </div>
+          <button type="button" class="btn btn-p btn-sm" onclick="openOltSettings()">⚙ Adjust OLT</button>
+        </div>
+        <div class="grid3">
+          <div class="glass stat-card"><div class="lbl">Total FMS</div><div class="val" id="stFms">0</div></div>
+          <div class="glass stat-card"><div class="lbl">Total JCs</div><div class="val" style="color:var(--accent);" id="stJcs">0</div></div>
+          <div class="glass stat-card"><div class="lbl">Customers</div><div class="val" style="color:var(--accent2);" id="stCust">0</div></div>
+        </div>
+      </div>
+      <div id="fmsContainer"></div>
+    </div>
+
+    <!-- PAGE 3: PON DETAILS (COLOR CODE + PRIMARY JCs) -->
+    <div class="page" id="page-pon">
+      <div class="glass card" id="ponInfoCard"></div>
+      <div class="sec-head">
+        <h3>Primary JC Boxes</h3>
+        <button type="button" class="btn btn-p btn-sm" onclick="openJcModal()">+ Add Primary JC</button>
+      </div>
+      <div id="jcList"></div>
+    </div>
+
+    <!-- PAGE 4: PRIMARY JC (ADDRESS + FIBERS + SECONDARIES) -->
+    <div class="page" id="page-jc">
+      <div class="glass card" id="jcDetailCard"></div>
+      <div class="sec-head">
+        <h3>Secondary Splitters / Lines</h3>
+        <button type="button" class="btn btn-p btn-sm" onclick="openSecModal()">+ Add Secondary</button>
+      </div>
+      <div id="secList"></div>
+    </div>
+
+    <!-- PAGE 5: SECONDARY (PAIRS + COUPLERS + LIVE FREE/USED) -->
+    <div class="page" id="page-sec">
+      <div class="glass card" id="secDetailCard"></div>
+      <div class="grid3" style="margin-bottom:10px;">
+        <div class="glass stat-card"><div class="lbl">Total Pairs</div><div class="val" id="secTotalP">0</div></div>
+        <div class="glass stat-card"><div class="lbl">Active</div><div class="val" style="color:var(--accent2);" id="secUsedP">0</div></div>
+        <div class="glass stat-card"><div class="lbl">Free</div><div class="val" style="color:var(--accent);" id="secFreeP">0</div></div>
+      </div>
+      <div class="sec-head">
+        <h3>Couplers in Secondary</h3>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="btn btn-w btn-sm" onclick="quickAdd12Coupler()">+ 1:2 Coupler</button>
+          <button type="button" class="btn btn-p btn-sm" onclick="openCouplerModal()">+ Coupler</button>
+        </div>
+      </div>
+      <div id="couplerList"></div>
+      <div class="sec-head">
+        <h3>Pairs &amp; Ports</h3>
+        <button type="button" class="btn btn-sm" onclick="openSecConnections()">View All Active →</button>
+      </div>
+      <div id="pairGrid"></div>
+    </div>
+
+    <!-- PAGE 6: CONNECTIONS LIST -->
+    <div class="page" id="page-conns">
+      <div class="sec-head">
+        <h3 id="connsTitle">Active Connections</h3>
+        <button type="button" class="btn btn-p btn-sm" onclick="openCustModal(null)">+ Add Customer</button>
+      </div>
+      <div id="connsList"></div>
+    </div>
+
+    <!-- PAGE 7: CUSTOMER DETAIL -->
+    <div class="page" id="page-cust">
+      <div class="glass card" id="custDetailCard"></div>
+    </div>
+  </div>
+
+  <!-- MODAL -->
+  <div class="modal-bg" id="modalBg" onclick="if(event.target===this) closeModal()">
+    <div class="modal" id="modalContent"></div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCGlNMrbWk4Diwu0Gb-VCdrgL-7jq5rY6g",
+      authDomain: "ftth-map-716fc.firebaseapp.com",
+      projectId: "ftth-map-716fc",
+      storageBucket: "ftth-map-716fc.firebasestorage.app",
+      messagingSenderId: "934106214101",
+      appId: "1:934106214101:web:4d86662750cdee2319bc5c",
+      measurementId: "G-L3V6DKYQFF"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const COLORS_12 = [
+      { n: "Blue", h: "#2563eb" }, { n: "Orange", h: "#ea580c" }, { n: "Green", h: "#16a34a" },
+      { n: "Brown", h: "#92400e" }, { n: "Slate", h: "#64748b" }, { n: "White", h: "#e2e8f0" },
+      { n: "Red", h: "#dc2626" }, { n: "Black", h: "#0f172a" }, { n: "Yellow", h: "#eab308" },
+      { n: "Violet", h: "#9333ea" }, { n: "Rose", h: "#f43f5e" }, { n: "Aqua", h: "#06b6d4" }
+    ];
+    const WIRE_HEX = Object.fromEntries(COLORS_12.map(c => [c.n, c.h]));
+
+    function getColorOptions(cableType = "12F") {
+      if (cableType === "12F") return COLORS_12.map((c, i) => `${i+1}. ${c.n}`);
+      const total = cableType === "24F" ? 24 : cableType === "48F" ? 48 : 24;
+      const arr = [];
+      for (let i = 0; i < total; i++) {
+        const tube = Math.floor(i / 12) + 1;
+        const tubeColor = COLORS_12[(tube - 1) % 12].n;
+        const fiberColor = COLORS_12[i % 12].n;
+        arr.push(`T${tube}(${tubeColor}) - F${(i%12)+1}(${fiberColor})`);
+      }
+      return arr;
+    }
+
+    function hexFromLabel(lbl = "") {
+      for (const c of COLORS_12) {
+        if (lbl.endsWith(`(${c.n})`) || lbl.includes(`. ${c.n}`) || lbl === c.n) return c.h;
+      }
+      return "#0284c7";
+    }
+
+    let uid = null, unsub = null, authMode = "login";
+    let state = {
+      oltName: "Main OLT Rack",
+      fmsCount: 12,
+      ponPerFms: 24,
+      pons: {},
+      jcs: [],
+      secs: [],
+      custs: []
+    };
+
+    let nav = { page: "olt", fms: 1, pon: 1, ponKey: "", jcId: "", secId: "", couplerId: "", custId: "" };
+    let historyStack = [];
+
+    function toast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2200);
+    }
+
+    async function saveCloud() {
+      if (!uid) return;
+      try {
+        await setDoc(doc(db, "users", uid, "ftthData", "main"), state);
+      } catch (e) {
+        alert("Cloud save error: " + e.message);
+      }
+    }
+
+    window.setAuthMode = (m) => {
+      authMode = m;
+      document.getElementById("authErr").textContent = "";
+      const isL = m === "login";
+      const tl = document.getElementById("tabLogin"), ts = document.getElementById("tabSignup");
+      tl.style.background = isL ? "linear-gradient(135deg,#0284c7,#0ea5e9)" : "transparent";
+      tl.style.color = isL ? "#fff" : "#475569"; tl.style.border = "none";
+      ts.style.background = !isL ? "linear-gradient(135deg,#0284c7,#0ea5e9)" : "transparent";
+      ts.style.color = !isL ? "#fff" : "#475569"; ts.style.border = "none";
+      document.getElementById("authSubmitBtn").textContent = isL ? "Login" : "Create Account";
+    };
+
+    window.submitAuth = async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("email").value.trim().toLowerCase();
+      const pass = document.getElementById("pass").value;
+      const err = document.getElementById("authErr"), btn = document.getElementById("authSubmitBtn");
+      err.textContent = ""; btn.disabled = true; btn.textContent = "Please wait...";
+      try {
+        if (authMode === "login") await signInWithEmailAndPassword(auth, email, pass);
+        else await createUserWithEmailAndPassword(auth, email, pass);
+      } catch (ex) {
+        err.textContent = ex.message;
+      }
+      btn.disabled = false; btn.textContent = authMode === "login" ? "Login" : "Create Account";
+    };
+
+    window.logout = () => signOut(auth);
+
+    onAuthStateChanged(auth, user => {
+      if (user) {
+        uid = user.uid;
+        document.getElementById("authScreen").style.display = "none";
+        document.getElementById("appScreen").style.display = "block";
+        document.getElementById("userEmailLbl").textContent = user.email;
+        if (unsub) unsub();
+        unsub = onSnapshot(doc(db, "users", uid, "ftthData", "main"), snap => {
+          if (snap.exists()) {
+            const d = snap.data();
+            state = {
+              oltName: d.oltName || "Main OLT Rack",
+              fmsCount: d.fmsCount || 12,
+              ponPerFms: d.ponPerFms || 24,
+              pons: d.pons || {},
+              jcs: d.jcs || [],
+              secs: d.secs || [],
+              custs: d.custs || []
+            };
+          }
+          renderCurrent();
+        });
+      } else {
+        uid = null;
+        if (unsub) unsub();
+        document.getElementById("authScreen").style.display = "flex";
+        document.getElementById("appScreen").style.display = "none";
+        setAuthMode("login");
+      }
+    });
+
+    // FIXED: Clean navigation + Phone Hardware/Gesture Back Button support
+    function applyPage(page) {
+      document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+      const target = document.getElementById("page-" + page);
+      if (target) target.classList.add("active");
+      document.getElementById("backBtn").style.display = historyStack.length ? "inline-flex" : "none";
+      renderCurrent();
+        });
+      } else {
+        uid = null;
+        if (unsub) unsub();
+        document.getElementById("authScreen").style.display = "flex";
+        document.getElementById("appScreen").style.display = "none";
+        setAuthMode("login");
+      }
+    });
+
+    // FIXED: Clean navigation + Phone Hardware/Gesture Back Button support
+    function applyPage(page) {
+      document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+      const target = document.getElementById("page-" + page);
+      if (target) target.classList.add("active");
+      document.getElementById("backBtn").style.display = historyStack.length ? "inline-flex" : "none";
+      renderCurrent();
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+
+    function navigate(page, patch = {}, push = true) {
+      if (push && nav.page !== page) {
+        historyStack.push({ ...nav });
+        try { window.history.pushState({ ftth: true, page }, ""); } catch (e) {}
+      }
+      nav = { ...nav, page, ...patch };
+      applyPage(page);
+    }
+
+    window.goBack = () => {
+      const modal = document.getElementById("modalBg");
+      if (modal && modal.classList.contains("open")) {
+        closeModal();
+        return;
+      }
+      if (!historyStack.length) return;
+      nav = historyStack.pop();
+      applyPage(nav.page);
+    };
+
+    window.addEventListener("popstate", () => {
+      if (historyStack.length || document.getElementById("modalBg").classList.contains("open")) {
+        window.goBack();
+      }
+    });
+
+    window.jumpTo = (page) => {
+      const order = ["olt", "pon", "jc", "sec", "conns", "cust"];
+      const idx = order.indexOf(page);
+      if (idx === -1) return;
+      historyStack = historyStack.filter(h => order.indexOf(h.page) < idx);
+      nav = { ...nav, page };
+      applyPage(page);
+    };
+
+    function renderCrumbs() {
+      const c = [];
+      c.push(`<span onclick="jumpTo('olt')">OLT</span>`);
+      if (["pon","jc","sec","conns","cust"].includes(nav.page)) c.push(`<span onclick="jumpTo('pon')">FMS-${nav.fms} / PON-${nav.pon}</span>`);
+      if (["jc","sec","conns","cust"].includes(nav.page)) {
+        const jc = state.jcs.find(x => x.id === nav.jcId);
+        c.push(`<span onclick="jumpTo('jc')">${jc ? jc.name : "JC"}</span>`);
+      }
+      if (["sec","conns","cust"].includes(nav.page)) {
+        const s = state.secs.find(x => x.id === nav.secId);
+        c.push(`<span onclick="jumpTo('sec')">${s ? s.name : "Secondary"}</span>`);
+      }
+      if (["conns","cust"].includes(nav.page)) c.push(`<span onclick="jumpTo('conns')">Connections</span>`);
+      if (nav.page === "cust") c.push(`Customer`);
+      document.getElementById("crumbs").innerHTML = c.join(" &gt; ");
+    }
+
+    function renderCurrent() {
+      renderCrumbs();
+      if (nav.page === "olt") renderOlt();
+      if (nav.page === "pon") renderPon();
+      if (nav.page === "jc") renderJc();
+      if (nav.page === "sec") renderSec();
+      if (nav.page === "conns") renderConns();
+      if (nav.page === "cust") renderCust();
+    }
+
+    // PAGE 2: OLT
+    function renderOlt() {
+      document.getElementById("pageTitle").textContent = "OLT & FMS Diagram";
+      document.getElementById("oltTitle").textContent = state.oltName;
+      document.getElementById("oltSummary").textContent = `${state.fmsCount} FMS units • ${state.ponPerFms} PON ports each`;
+      document.getElementById("stFms").textContent = state.fmsCount;
+      document.getElementById("stJcs").textContent = state.jcs.length;
+      document.getElementById("stCust").textContent = state.custs.length;
+
+      let html = "";
+      for (let f = 1; f <= state.fmsCount; f++) {
+        let ponsHtml = "";
+        for (let p = 1; p <= state.ponPerFms; p++) {
+          const pk = `fms${f}_pon${p}`;
+          const jcCount = state.jcs.filter(j => j.ponKey === pk).length;
+          ponsHtml += `<button type="button" class="pon-btn ${jcCount ? "has-data" : ""}" onclick="openPon(${f},${p})">
+            PON ${p}<small>${jcCount ? jcCount + " JC" : "Empty"}</small>
+          </button>`;
+        }
+        html += `<div class="glass fms-card">
+          <div class="fms-head">
+            <div class="fms-name">FMS / IP ${f}</div>
+            <span class="badge">${state.ponPerFms} PONs</span>
+          </div>
+          <div class="pon-grid">${ponsHtml}</div>
+        </div>`;
+      }
+      document.getElementById("fmsContainer").innerHTML = html;
+    }
+
+    window.openPon = (f, p) => navigate("pon", { fms: f, pon: p, ponKey: `fms${f}_pon${p}` });
+
+    window.openOltSettings = () => {
+      openModal(`
+        <h3>Adjust OLT &amp; FMS</h3>
+        <label>OLT Name</label><input id="mOltName" value="${state.oltName}" />
+        <div class="grid2">
+          <div><label>Total FMS / IP (1–24)</label><input id="mFmsCnt" type="number" min="1" max="24" value="${state.fmsCount}" /></div>
+          <div><label>PON per FMS (1–32)</label><input id="mPonCnt" type="number" min="1" max="32" value="${state.ponPerFms}" /></div>
+        </div>
+        <div class="row-acts">
+          <button type="button" class="btn" onclick="closeModal()">Cancel</button>
+          <button type="button" class="btn btn-p" onclick="saveOltSettings()">Save Changes</button>
+        </div>
+      `);
+    };
+    window.saveOltSettings = async () => {
+      state.oltName = document.getElementById("mOltName").value.trim() || "Main OLT Rack";
+      state.fmsCount = Math.max(1, Math.min(24, Number(document.getElementById("mFmsCnt").value) || 12));
+      state.ponPerFms = Math.max(1, Math.min(32, Number(document.getElementById("mPonCnt").value) || 24));
+      await saveCloud(); closeModal(); renderCurrent(); toast("OLT settings updated");
+    };
+
+    // PAGE 3: PON
+    function renderPon() {
+      document.getElementById("pageTitle").textContent = `FMS-${nav.fms} • PON-${nav.pon}`;
+      const pInfo = state.pons[nav.ponKey] || { cableType: "12F", inColor: "1. Blue", outColor: "2. Orange", note: "" };
+      const jcs = state.jcs.filter(j => j.ponKey === nav.ponKey);
+      document.getElementById("ponInfoCard").innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <div>
+            <div style="font-size:15px; font-weight:800;">Fiber Color Code (${pInfo.cableType})</div>
+            <div style="font-size:11px; color:var(--muted);">Separate input and output fiber tracking</div>
+          </div>
+          <button type="button" class="btn btn-sm" onclick="openPonEdit()">Edit Colors</button>
+        </div>
+        <div class="grid2">
+          <div class="wire-chip"><span class="wire-dot" style="background:${hexFromLabel(pInfo.inColor)}"></span>In: ${pInfo.inColor}</div>
+          <div class="wire-chip"><span class="wire-dot" style="background:${hexFromLabel(pInfo.outColor)}"></span>Out: ${pInfo.outColor}</div>
+        </div>
+        ${pInfo.note ? `<div style="font-size:12px; color:var(--muted); margin-top:8px;">📝 ${pInfo.note}</div>` : ""}
+      `;
+      document.getElementById("jcList").innerHTML = jcs.length ? jcs.map(j => {
+        const secs = state.secs.filter(s => s.jcId === j.id);
+        const custCount = state.custs.filter(c => secs.some(s => s.id === c.secId)).length;
+        return `<div class="glass card card-click" style="--wire:${hexFromLabel(j.inFiber)}" onclick="openJc('${j.id}')">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+            <div>
+              <div style="font-size:15px; font-weight:800;">📦 ${j.name}</div>
+              <div style="font-size:12px; color:var(--muted); margin-top:2px;">📍 ${j.address || "Address not set"}</div>
+            </div>
+            <span class="badge">${j.cableType || "12F"}</span>
+          </div>
+          <div class="wire-row">
+            <span class="wire-chip"><span class="wire-dot" style="background:${hexFromLabel(j.inFiber)}"></span>In: ${j.inFiber}</span>
+            <span class="badge">${secs.length} Secondary</span>
+            <span class="badge badge-used">${custCount} Customers</span>
+          </div>
+        </div>`;
+      }).join("") : `<div class="glass empty">No Primary JC boxes on this PON yet.<br/>Tap <b>+ Add Primary JC</b> above.</div>`;
+    }
+
+    window.openPonEdit = () => {
+      const pInfo = state.pons[nav.ponKey] || { cableType: "12F", inColor: "1. Blue", outColor: "2. Orange", note: "" };
+      const buildOpts = (ct, sel) => getColorOptions(ct).map(o => `<option ${o===sel?"selected":""}>${o}</option>`).join("");
+      openModal(`
+        <h3>Edit PON-${nav.pon} Fiber Colors</h3>
+        <label>Cable Type</label>
+        <select id="mPonCable" onchange="refreshPonColorOpts()">
+          <option ${pInfo.cableType==="12F"?"selected":""}>12F</option>
+          <option ${pInfo.cableType==="24F"?"selected":""}>24F</option>
+          <option ${pInfo.cableType==="48F"?"selected":""}>48F</option>
+        </select>
+        <label>Input Fiber Color</label><select id="mPonIn">${buildOpts(pInfo.cableType, pInfo.inColor)}</select>
+        <label>Output Fiber Color</label><select id="mPonOut">${buildOpts(pInfo.cableType, pInfo.outColor)}</select>
+        <label>Note</label><input id="mPonNote" value="${pInfo.note || ""}" placeholder="Route or tube note" />
+        <div class="row-acts">
+          <button type="button" class="btn" onclick="closeModal()">Cancel</button>
+          <button type="button" class="btn btn-p" onclick="savePonEdit()">Save</button>
+        </div>
+      `);
+    };
+    window.refreshPonColorOpts = () => {
+      const ct = document.getElementById("mPonCable").value;
+      const opts = getColorOptions(ct).map(o => `<option>${o}</option>`).join("");
+      document.getElementById("mPonIn").innerHTML = opts;
+      document.getElementById("mPonOut").innerHTML = opts;
+    };
+    window.savePonEdit = async () => {
+      state.pons[nav.ponKey] = {
+        cableType: document.getElementById("mPonCable").value,
+        inColor: document.getElementById("mPonIn").value,
+        outColor: document.getElementById("mPonOut").value,
+        note: document.getElementById("mPonNote").value.trim()
+      };
+      await saveCloud(); closeModal(); renderCurrent(); toast("PON fiber colors saved");
+    };
+
+    window.openJc = (id) => navigate("jc", { jcId: id });
+
+    window.openJcModal = (editId = null) => {
+      const j = editId ? state.jcs.find(x => x.id === editId) : { name:"", address:"", cableType:"12F", inFiber:"1. Blue", outFibers:"2. Orange, 3. Green", splitter:"1:8", note:"" };
+      const opts = getColorOptions(j.cableType || "12F").map(o => `<option ${o===j.inFiber?"selected":""}>${o}</option>`).join("");
+      openModal(`
+        <h3>${editId ? "Edit" : "Add"} Primary JC Box</h3>
+        <label>JC Name *</label><input id="mJcName" value="${j.name}" placeholder="e.g. JC-01" />
+        <label>Exact Address / Location *</label><input id="mJcAddr" value="${j.address}" placeholder="Pole no., street, landmark" />
+        <div class="grid2">
+          <div><label>Cable Size</label>
+            <select id="mJcCable" onchange="document.getElementById('mJcIn').innerHTML=getColorOptionsProxy(this.value)">
+              <option ${j.cableType==="12F"?"selected":""}>12F</option>
+              <option ${j.cableType==="24F"?"selected":""}>24F</option>
+              <option ${j.cableType==="48F"?"selected":""}>48F</option>
+            </select>
+          </div>
+          <div><label>Splitter Ratio</label><input id="mJcSplit" value="${j.splitter || "1:8"}" placeholder="1:8 / 1:4" /></div>
+        </div>
+        <label>Input Fiber Color</label><select id="mJcIn">${opts}</select>
+        <label>Inside Output Fibers (comma separated)</label><input id="mJcOut" value="${j.outFibers || ""}" placeholder="e.g. Blue, Orange, Green, Brown" />
+        <label>Note</label><input id="mJcNote" value="${j.note || ""}" placeholder="Optional note" />
+        <div class="row-acts">
+          <button type="button" class="btn" onclick="closeModal()">Cancel</button>
+          <button type="button" class="btn btn-p" onclick="saveJc('${editId || ""}')">Save JC</button>
+        </div>
+      `);
+    };
+    window.getColorOptionsProxy = (ct) => getColorOptions(ct).map(o => `<option>${o}</option>`).join("");
+    window.saveJc = async (editId) => {
+      const name = document.getElementById("mJcName").value.trim();
+      if (!name) return alert("JC name is required");
+      const obj = {
+        id: editId || "jc_" + Date.now(),
+        ponKey: nav.ponKey,
+        name,
+        address: document.getElementById("mJcAddr").value.trim(),
+        cableType: document.getElementById("mJcCable").value,
+        splitter: document.getElementById("mJcSplit").value.trim(),
+        inFiber: document.getElementById("mJcIn").value,
+        outFibers: document.getElementById("mJcOut").value.trim(),
+        note: document.getElementById("mJcNote").value.trim()
+      };
+      if (editId) {
+        const i = state.jcs.findIndex(x => x.id === editId);
+        state.jcs[i] = obj;
+      } else state.jcs.push(obj);
+      await saveCloud(); closeModal(); renderCurrent(); toast(editId ? "JC updated" : "Primary JC added");
+    };
+
+    // PAGE 4: PRIMARY JC
+    function renderJc() {
+      const j = state.jcs.find(x => x.id === nav.jcId);
+      if (!j) return goBack();
+      document.getElementById("pageTitle").textContent = j.name;
+      const fibers = (j.outFibers || "").split(",").map(s => s.trim()).filter(Boolean);
+      document.getElementById("jcDetailCard").innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+          <div>
+            <div style="font-size:16px; font-weight:800;">📦 ${j.name}</div>
+            <div style="font-size:12px; color:var(--text); margin-top:4px; font-weight:600;">📍 ${j.address || "Address not set"}</div>
+          </div>
+          <div style="display:flex; gap:5px;">
+            <button type="button" class="btn btn-sm" onclick="openJcModal('${j.id}')">Edit</button>
+            <button type="button" class="btn btn-d btn-sm" onclick="delJc('${j.id}')">Del</button>
+          </div>
+        </div>
+        <div class="wire-row" style="margin-top:10px;">
+          <span class="wire-chip"><span class="wire-dot" style="background:${hexFromLabel(j.inFiber)}"></span>In: ${j.inFiber}</span>
+          <span class="badge">${j.cableType || "12F"}</span>
+          <span class="badge">Splitter ${j.splitter || "1:8"}</span>
+        </div>
+        ${fibers.length ? `<div style="font-size:11px; color:var(--muted); font-weight:700; margin-top:10px;">Inside Fibers:</div>
+          <div class="wire-row">${fibers.map(f => `<span class="wire-chip"><span class="wire-dot" style="background:${hexFromLabel(f)}"></span>${f}</span>`).join("")}</div>` : ""}
+        ${j.note ? `<div style="font-size:12px; color:var(--muted); margin-top:8px;">📝 ${j.note}</div>` : ""}
+      `;
+      const secs = state.secs.filter(s => s.jcId === j.id);
+      document.getElementById("secList").innerHTML = secs.length ? secs.map(s => {
+        const totalPorts = Number(s.pairCount || 0) + (s.couplers || []).reduce((a, c) => a + Number(c.ports || 0), 0);
+        const used = state.custs.filter(c => c.secId === s.id).length;
+        const free = Math.max(0, totalPorts - used);
+        return `<div class="glass card card-click" style="--wire:${hexFromLabel(s.fiberColor)}" onclick="openSec('${s.id}')">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div>
+              <div style="font-size:15px; font-weight:800;">🔀 ${s.name}</div>
+              <div style="font-size:12px; color:var(--muted);">📍 ${s.location || "Location not set"}</div>
+            </div>
+            <span class="badge">${(s.couplers||[]).length} Coupler</span>
+          </div>
+          <div class="wire-row">
+            <span class="wire-chip"><span class="wire-dot" style="background:${hexFromLabel(s.fiberColor)}"></span>${s.fiberColor}</span>
+            <span class="badge badge-used">${used} Active</span>
+            <span class="badge badge-free">${free} Free</span>
+          </div>
+        </div>`;
+      }).join("") : `<div class="glass empty">No Secondary lines added yet.<br/>Tap <b>+ Add Secondary</b> above.</div>`;
+    }
+    window.delJc = async (id) => {
+      if (!confirm("Delete this JC box?")) return;
+      state.jcs = state.jcs.filter(x => x.id !== id);
+      await saveCloud(); goBack(); toast("JC deleted");
+    };
+
+    window.openSec = (id) => navigate("sec", { secId: id });
+    window.openSecModal = (editId = null) => {
+      const s = editId ? state.secs.find(x => x.id === editId) : { name:"", location:"", pairCount:8, cableType:"12F", fiberColor:"1. Blue", note:"", couplers:[] };
+      const opts = getColorOptions(s.cableType || "12F").map(o => `<option ${o===s.fiberColor?"selected":""}>${o}</option>`).join("");
+      openModal(`
+        <h3>${editId ? "Edit" : "Add"} Secondary Line</h3>
+        <label>Secondary Name *</label><input id="mSecName" value="${s.name}" placeholder="e.g. SEC-01" />
+        <label>Location / Pole / Building</label><input id="mSecLoc" value="${s.location || ""}" placeholder="Exact location" />
+        <div class="grid2">
+          <div><label>Direct Pairs / Ports</label><input id="mSecPairs" type="number" min="1" max="64" value="${s.pairCount || 8}" /></div>
+          <div><label>Cable Size</label>
+            <select id="mSecCable" onchange="document.getElementById('mSecColor').innerHTML=getColorOptionsProxy(this.value)">
+              <option ${s.cableType==="12F"?"selected":""}>12F</option>
+              <option ${s.cableType==="24F"?"selected":""}>24F</option>
+              <option ${s.cableType==="48F"?"selected":""}>48F</option>
+            </select>
+          </div>
+        </div>
+        <label>Fiber Color</label><select id="mSecColor">${opts}</select>
+        <label>Note</label><input id="mSecNote" value="${s.note || ""}" placeholder="Optional note" />
+        <div class="row-acts">
+          <button type="button" class="btn" onclick="closeModal()">Cancel</button>
+          <button type="button" class="btn btn-p" onclick="saveSec('${editId || ""}')">Save Secondary</button>
+        </div>
+      `);
+    };
+    window.saveSec = async (editId) => {
+      const name = document.getElementById("mSecName").value.trim();
+      if (!name) return alert("Name required");
+      const old = editId ? state.secs.find(x => x.id === editId) : null;
+      const obj = {
+        id: editId || "sec_" + Date.now(),
+        jcId: nav.jcId,
+        name,
+        location: document.getElementById("mSecLoc").value.trim(),
+        pairCount: Math.max(1, Number(document.getElementById("mSecPairs").value) || 8),
+        cableType: document.getElementById("mSecCable").value,
+        fiberColor: document.getElementById("mSecColor").value,
+        note: document.getElementById("mSecNote").value.trim(),
+        couplers: old ? (old.couplers || []) : []
+      };
+      if (editId) state.secs[state.secs.findIndex(x => x.id === editId)] = obj;
+      else state.secs.push(obj);
+      await saveCloud(); closeModal(); renderCurrent(); toast("Secondary saved");
+    };
+
+    // PAGE 5: SECONDARY (PAIRS + COUPLERS + FREE/USED)
+    function renderSec() {
+      const s = state.secs.find(x => x.id === nav.secId);
+      if (!s) return goBack();
+      document.getElementById("pageTitle").textContent = s.name;
+      const custs = state.custs.filter(c => c.secId === s.id);
+      const couplerPorts = (s.couplers || []).reduce((a, c) => a + Number(c.ports || 0), 0);
+      const totalPairs = Number(s.pairCount || 0) + couplerPorts;
+      const usedPairs = custs.length;
+      const freePairs = Math.max(0, totalPairs - usedPairs);
+
+      document.getElementById("secDetailCard").innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+          <div>
+            <div style="font-size:16px; font-weight:800;">🔀 ${s.name}</div>
+            <div style="font-size:12px; color:var(--muted); margin-top:2px;">📍 ${s.location || "Location not set"}</div>
+          </div>
+          <div style="display:flex; gap:5px;">
+            <button type="button" class="btn btn-sm" onclick="openSecModal('${s.id}')">Edit</button>
+            <button type="button" class="btn btn-d btn-sm" onclick="delSec('${s.id}')">Del</button>
+          </div>
+        </div>
+        <div class="wire-row" style="margin-top:8px;">
+          <span class="wire-chip"><span class="wire-dot" style="background:${hexFromLabel(s.fiberColor)}"></span>${s.fiberColor}</span>
+          <span class="badge">${s.cableType || "12F"}</span>
+        </div>
+      `;
+      document.getElementById("secTotalP").textContent = totalPairs;
+      document.getElementById("secUsedP").textContent = usedPairs;
+      document.getElementById("secFreeP").textContent = freePairs;
+
+      document.getElementById("couplerList").innerHTML = (s.couplers || []).length
+        ? s.couplers.map(cp => {
+            const cUsed = custs.filter(x => x.couplerId === cp.id).length;
+            const cFree = Math.max(0, Number(cp.ports) - cUsed);
+            return `<div class="glass card" style="padding:12px;">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <div>
+                  <div style="font-size:14px; font-weight:800;">🔌 ${cp.name} (${cp.ratio})</div>
+                  <div class="wire-row">
+                    <span class="badge badge-used">${cUsed} Active</span>
+                    <span class="badge badge-free">${cFree} Free</span>
+                  </div>
+                </div>
+                <button type="button" class="btn btn-d btn-sm" onclick="delCoupler('${cp.id}')">Del</button>
+              </div>
+            </div>`;
+          }).join("")
+        : `<div class="glass empty" style="padding:14px;">No couplers added yet. Use <b>+ 1:2 Coupler</b> to add one instantly.</div>`;
+
+      let pairsHtml = "";
+      for (let i = 1; i <= Number(s.pairCount || 0); i++) {
+        const cust = custs.find(c => !c.couplerId && Number(c.pairNo) === i);
+        const col = COLORS_12[(i - 1) % 12];
+        pairsHtml += cust
+          ? `<div class="glass card card-click" style="--wire:#059669; padding:11px;" onclick="openCust('${cust.id}')">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <div><span class="wire-dot" style="background:${col.h}; margin-right:6px;"></span><b>Pair ${i} (${col.n})</b> — ${cust.name}</div>
+                <span class="badge badge-used">Active</span>
+              </div>
+            </div>`
+          : `<div class="glass card card-click" style="--wire:#0284c7; padding:11px;" onclick="openCustModal(null, ${i}, '')">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <div><span class="wire-dot" style="background:${col.h}; margin-right:6px;"></span><b>Pair ${i} (${col.n})</b></div>
+                <span class="badge badge-free">Free • + Assign</span>
+              </div>
+            </div>`;
+      }
+      document.getElementById("pairGrid").innerHTML = pairsHtml;
+    }
+
+    window.delSec = async (id) => {
+      if (!confirm("Delete this Secondary?")) return;
+      state.secs = state.secs.filter(x => x.id !== id);
+      await saveCloud(); goBack(); toast("Secondary deleted");
+    };
+    window.quickAdd12Coupler = async () => {
+      const s = state.secs.find(x => x.id === nav.secId);
+      if (!s) return;
+      s.couplers = s.couplers || [];
+      s.couplers.push({ id: "cp_" + Date.now(), name: `Coupler-${s.couplers.length + 1}`, ratio: "1:2", ports: 2 });
+      await saveCloud(); renderCurrent(); toast("1:2 Coupler added!");
+    };
+    window.openCouplerModal = () => {
+      openModal(`
+        <h3>Add Coupler</h3>
+        <label>Coupler Name</label><input id="mCpName" placeholder="e.g. Coupler-1" />
+        <label>Coupler Ratio</label>
+        <select id="mCpRatio">
+          <option value="2">1:2 (2 ports)</option>
+          <option value="4">1:4 (4 ports)</option>
+          <option value="8">1:8 (8 ports)</option>
+          <option value="16">1:16 (16 ports)</option>
+        </select>
+        <div class="row-acts">
+          <button type="button" class="btn" onclick="closeModal()">Cancel</button>
+          <button type="button" class="btn btn-p" onclick="saveCoupler()">Add Coupler</button>
+        </div>
+      `);
+    };
+    window.saveCoupler = async () => {
+      const s = state.secs.find(x => x.id === nav.secId);
+      if (!s) return;
+      const ports = Number(document.getElementById("mCpRatio").value);
+      s.couplers = s.couplers || [];
+      s.couplers.push({
+        id: "cp_" + Date.now(),
+        name: document.getElementById("mCpName").value.trim() || `Coupler-${s.couplers.length + 1}`,
+        ratio: `1:${ports}`,
+        ports
+      });
+      await saveCloud(); closeModal(); renderCurrent(); toast("Coupler added");
+    };
+    window.delCoupler = async (cpId) => {
+      if (!confirm("Delete this coupler?")) return;
+      const s = state.secs.find(x => x.id === nav.secId);
+      s.couplers = (s.couplers || []).filter(c => c.id !== cpId);
+      await saveCloud(); renderCurrent(); toast("Coupler deleted");
+    };
+
+    // PAGE 6: CONNECTIONS LIST
+    window.openSecConnections = () => navigate("conns");
+    function renderConns() {
+      const s = state.secs.find(x => x.id === nav.secId);
+      document.getElementById("pageTitle").textContent = "Connections";
+      document.getElementById("connsTitle").textContent = `${s ? s.name : "Secondary"} Active Customers`;
+      const list = state.custs.filter(c => c.secId === nav.secId);
+      document.getElementById("connsList").innerHTML = list.length
+        ? list.map(c => `<div class="glass card card-click" style="--wire:${WIRE_HEX[c.color]||"#0284c7"}" onclick="openCust('${c.id}')">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+              <div>
+                <div style="font-size:15px; font-weight:800;">${c.name}</div>
+                <div style="font-size:12px; color:var(--muted);">ID: ${c.custId || "-"} • Pair ${c.pairNo || "-"}</div>
+              </div>
+              ${c.power ? `<span class="badge badge-pwr">${c.power} dBm</span>` : ""}
+            </div>
+            <div style="font-size:12px; color:var(--muted); margin-top:6px;">📍 ${c.address || "-"} • 📞 ${c.phone || "-"}</div>
+          </div>`).join("")
+        : `<div class="glass empty">No active connections yet.<br/>Tap <b>+ Add Customer</b> above.</div>`;
+    }
+
+    // PAGE 7: CUSTOMER DETAIL
+    window.openCust = (id) => navigate("cust", { custId: id });
+    function renderCust() {
+      const c = state.custs.find(x => x.id === nav.custId);
+      if (!c) return goBack();
+      document.getElementById("pageTitle").textContent = c.name;
+      document.getElementById("custDetailCard").innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:10px;">
+          <div>
+            <div style="font-size:19px; font-weight:800;">${c.name}</div>
+            <div style="font-size:12px; color:var(--muted); font-weight:600;">Customer ID: ${c.custId || "-"} • Pair ${c.pairNo || "-"}</div>
+          </div>
+          ${c.power ? `<span class="badge badge-pwr" style="font-size:13px; padding:6px 10px;">${c.power} dBm</span>` : ""}
+        </div>
+        <div style="font-size:13px; line-height:1.9;">
+          <div><span class="wire-dot" style="background:${WIRE_HEX[c.color]||"#0284c7"}; margin-right:6px;"></span><b>Fiber Color:</b> ${c.color || "-"}</div>
+          <div>📞 <b>Phone:</b> ${c.phone || "-"}</div>
+          <div>📍 <b>Address:</b> ${c.address || "-"}</div>
+          ${c.note ? `<div>📝 <b>Note:</b> ${c.note}</div>` : ""}
+        </div>
+        <div class="row-acts" style="margin-top:16px;">
+          ${c.phone ? `<a class="btn btn-g" href="tel:${c.phone}">📞 Call</a>` : ""}
+          <button type="button" class="btn" onclick="openCustModal('${c.id}')">✏️ Edit</button>
+          <button type="button" class="btn btn-d" onclick="delCust('${c.id}')">🗑️ Delete</button>
+        </div>
+      `;
+    }
+
+    window.openCustModal = (editId = null, prePair = "", preCoupler = "") => {
+      const c = editId ? state.custs.find(x => x.id === editId) : { custId:"", name:"", phone:"", power:"", color:"Blue", address:"", note:"", pairNo:prePair, couplerId:preCoupler };
+      openModal(`
+        <h3>${editId ? "Edit" : "Add"} Customer Connection</h3>
+        <div class="grid2">
+          <div><label>Customer ID *</label><input id="mCId" value="${c.custId || ""}" placeholder="EX-1024" /></div>
+          <div><label>Pair / Port No.</label><input id="mCPair" type="number" min="1" value="${c.pairNo || 1}" /></div>
+        </div>
+        <label>Customer Name *</label><input id="mCName" value="${c.name || ""}" placeholder="Full name" />
+        <div class="grid2">
+          <div><label>Mobile No.</label><input id="mCPhone" type="tel" value="${c.phone || ""}" placeholder="98XXXXXXXX" /></div>
+          <div><label>Power (dBm)</label><input id="mCPwr" value="${c.power || ""}" placeholder="-18.5" /></div>
+        </div>
+        <label>Fiber Color</label>
+        <select id="mCColor">${COLORS_12.map(col => `<option ${col.n===c.color?"selected":""}>${col.n}</option>`).join("")}</select>
+        <label>Address / Pole / House No.</label><input id="mCAddr" value="${c.address || ""}" placeholder="Address" />
+        <label>Note</label><input id="mCNote" value="${c.note || ""}" placeholder="Optional note" />
+        <div class="row-acts">
+          <button type="button" class="btn" onclick="closeModal()">Cancel</button>
+          <button type="button" class="btn btn-p" onclick="saveCust('${editId || ""}','${preCoupler || (c.couplerId||"")}')">Save Customer</button>
+        </div>
+      `);
+    };
+    window.saveCust = async (editId, couplerId) => {
+      const name = document.getElementById("mCName").value.trim();
+      if (!name) return alert("Customer name is required");
+      const obj = {
+        id: editId || "c_" + Date.now(),
+        secId: nav.secId,
+        couplerId: couplerId || "",
+        pairNo: Number(document.getElementById("mCPair").value) || 1,
+        custId: document.getElementById("mCId").value.trim(),
+        name,
+        phone: document.getElementById("mCPhone").value.trim(),
+        power: document.getElementById("mCPwr").value.trim(),
+        color: document.getElementById("mCColor").value,
+        address: document.getElementById("mCAddr").value.trim(),
+        note: document.getElementById("mCNote").value.trim(),
+        updatedAt: Date.now()
+      };
+      if (editId) state.custs[state.custs.findIndex(x => x.id === editId)] = obj;
+      else state.custs.push(obj);
+      await saveCloud(); closeModal(); renderCurrent(); toast(editId ? "Customer updated" : "Customer added");
+    };
+    window.delCust = async (id) => {
+      if (!confirm("Delete this customer? Their pair will become Free.")) return;
+      state.custs = state.custs.filter(x => x.id !== id);
+      await saveCloud(); goBack(); toast("Customer removed — pair is now Free");
+    };
+
+    function openModal(html) {
+      document.getElementById("modalContent").innerHTML = html;
+      document.getElementById("modalBg").classList.add("open");
+    }
+    window.closeModal = () => document.getElementById("modalBg").classList.remove("open");
+  </script>
+  <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");</script>
+</body>
+</html>
